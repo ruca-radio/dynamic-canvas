@@ -1,0 +1,28 @@
+{
+  "name": "@dynamic-canvas/mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Dynamic Canvas - Control and observe agentic spatial UI",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "dynamic-canvas-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "keywords": ["mcp", "dynamic-canvas", "spatial-ui", "ai-agents"],
+  "author": "Claude + Human",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.8.2",
+    "tsx": "^4.19.2"
+  }
+}

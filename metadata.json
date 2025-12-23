@@ -1,0 +1,10 @@
+
+{
+  "name": "Dynamic Canvas v3.0",
+  "description": "Agentic Spatial Engine powered by Gemini 3 and Nano Banana Pro.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

@@ -12,8 +12,29 @@ import cors from 'cors';
 const app = express();
 const PORT = 3002;
 
-app.use(cors());
+// Production-grade error handling
+process.on('uncaughtException', (error) => {
+    console.error('[BRIDGE] Uncaught Exception:', error);
+    // Don't exit - keep bridge alive
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('[BRIDGE] Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+// CORS - restrict to localhost origins only
+app.use(cors({
+    origin: ['http://localhost:3001', 'http://localhost:3000'],
+    credentials: true
+}));
+
 app.use(express.json({ limit: '10mb' }));
+
+// Request timeout middleware
+app.use((req, res, next) => {
+    req.setTimeout(30000); // 30 second timeout
+    next();
+});
 
 // Health check endpoint
 app.get('/health', (req, res) => {

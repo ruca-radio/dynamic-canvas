@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
 */
 
+import type { ReactNode } from 'react';
+
 export type LayoutType = 'solo' | 'split' | 'quad' | 'niner' | 'mosaic';
 
 export interface Artifact {
@@ -23,4 +25,4 @@ export interface Session {
 }
 
 export interface ComponentVariation { name: string; html: string; }
-export interface LayoutOption { name: string; type: LayoutType; icon: React.ReactNode; }
+export interface LayoutOption { name: string; type: LayoutType; icon: ReactNode; }

@@ -141,18 +141,46 @@ function App() {
       setSystemLogs(prev => [msg, ...prev].slice(0, 50));
   };
 
-  // WebSocket server for MCP remote control
+  // WebSocket server for MCP remote control with auto-reconnect
   useEffect(() => {
-    const ws = new WebSocket('ws://localhost:3003');
-    wsRef.current = ws;
+    let reconnectTimer: NodeJS.Timeout;
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 10;
+    const RECONNECT_DELAY = 2000;
 
-    ws.addEventListener('open', () => {
-      log('MCP_REMOTE: Connected on ws://localhost:3003');
-    });
+    function connectWebSocket() {
+      try {
+        const ws = new WebSocket('ws://localhost:3003');
+        wsRef.current = ws;
+
+        ws.addEventListener('open', () => {
+          log('MCP_REMOTE: Connected on ws://localhost:3003');
+          reconnectAttempts = 0; // Reset on successful connection
+        });
+
+        ws.addEventListener('close', () => {
+          log('MCP_REMOTE: Disconnected');
+          wsRef.current = null;
+
+          // Auto-reconnect with exponential backoff
+          if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+            const delay = RECONNECT_DELAY * Math.pow(1.5, reconnectAttempts);
+            reconnectAttempts++;
+            log(`MCP_REMOTE: Reconnecting in ${Math.floor(delay/1000)}s (attempt ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+            reconnectTimer = setTimeout(connectWebSocket, delay);
+          } else {
+            log(`MCP_REMOTE: Max reconnection attempts reached. MCP features disabled.`);
+          }
+        });
+
+        ws.addEventListener('error', (error) => {
+          log(`MCP_REMOTE: Connection error - ${error}`);
+        });
 
     ws.addEventListener('message', async (event) => {
+      let message: any;
       try {
-        const message = JSON.parse(event.data);
+        message = JSON.parse(event.data);
         log(`MCP_REMOTE: Received ${message.type}`);
 
         let result: any = null;
@@ -204,10 +232,12 @@ function App() {
         ws.send(JSON.stringify({ id: message.id, result }));
       } catch (error) {
         log(`MCP_ERROR: ${error instanceof Error ? error.message : 'Unknown'}`);
-        ws.send(JSON.stringify({
-          id: message.id,
-          result: { error: error instanceof Error ? error.message : 'Unknown error' }
-        }));
+        if (message?.id) {
+          ws.send(JSON.stringify({
+            id: message.id,
+            result: { error: error instanceof Error ? error.message : 'Unknown error' }
+          }));
+        }
       }
     });
 
@@ -215,8 +245,16 @@ function App() {
       log('MCP_REMOTE: Disconnected');
     });
 
+      } catch (error) {
+        log(`MCP_REMOTE: WebSocket creation failed - ${error instanceof Error ? error.message : 'Unknown'}`);
+      }
+    }
+
+    connectWebSocket();
+
     return () => {
-      ws.close();
+      clearTimeout(reconnectTimer);
+      wsRef.current?.close();
     };
   }, [history, isLoading, attractMode, devMode, systemLogs]);
 
@@ -290,8 +328,7 @@ function App() {
             log(`NANO_BANANA_PRO: Generating asset for "${strategy.image_prompt}"`);
             const imageResponse = await ai.models.generateContent({
                 model: 'gemini-3-pro-image-preview',
-                contents: { parts: [{ text: strategy.image_prompt }] },
-                config: { imageConfig: { aspectRatio: "16:9", imageSize: "1K" } }
+                contents: { parts: [{ text: strategy.image_prompt }] }
             });
             for (const part of imageResponse.candidates[0].content.parts) {
                 if (part.inlineData) {
